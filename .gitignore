@@ -1,0 +1,6 @@
+*.jks
+*.zip
+sandi*
+kunci/
+*.java
+*.c

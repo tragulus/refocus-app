@@ -1,0 +1,27 @@
+# Menerbitkan rilis v<versi> dari APK terbaru di rilis/. Aplikasi membaca rilis ini untuk pembaruan otomatis.
+# APK harus sudah bertanda tangan; kunci tanda tangan tidak pernah disimpan di sini.
+name: Rilis
+on:
+  push:
+    branches: [main]
+    paths: ['rilis/**', '.github/workflows/rilis.yml', 'periksa.sh']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: rilis
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Periksa dan terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F=$(ls rilis/Refocus-*.apk 2>/dev/null | sort -V | tail -1)
+          if [ -z "$F" ]; then echo "Belum ada APK di rilis/"; exit 0; fi
+          PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH"
+          V=$(./periksa.sh "$F")
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V sudah ada"; exit 0; fi
+          gh release create "v$V" "$F" --title "Refocus $V" --target "$GITHUB_SHA" --latest \
+            --notes "Pasang Refocus-$V.apk di HP Android 10 ke atas (64-bit). Daftar perubahan ada di aplikasi: menu titik tiga, Tentang Refocus."
